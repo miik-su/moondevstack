@@ -14,7 +14,16 @@ fn record(
       .trim_end(chars="\r")
       .to_owned()
     // Omit the entire line to avoid partial replacement and disclosure.
-    if service.env.iter().any(pair => pair.1 != "" && message.contains(pair.1)) {
+    if service.env
+      .iter()
+      .any(pair => {
+        pair.1
+        .split("\n")
+        .any(fragment => {
+          let fragment = fragment.trim_end(chars="\r")
+          fragment.length() > 0 && message.contains(fragment)
+        })
+      }) {
       "[output containing configured environment value omitted]"
     } else {
       message
@@ -63,9 +72,7 @@ pub async fn spawn(
   service : @config.Service,
   history : @logging.Buffer,
   epoch : Int64,
-) -> @process.Process {
-  let (input, writer) = @process.write_to_process()
-  defer writer.close()
+) -> (@process.Process, async () -> Unit) {
   let (stdout, stdout_target) = @process.read_from_process()
   errdefer stdout.close()
   errdefer stdout_target.close()
@@ -79,6 +86,8 @@ pub async fn spawn(
     !child_env.iter().any(pair => pair.0.to_lower() == "systemroot") {
     child_env["SystemRoot"] = root
   }
+  let (input, writer) = @process.write_to_process()
+  defer writer.close()
   let child = @process.spawn(
     group,
     service.command[0],
@@ -92,11 +101,25 @@ pub async fn spawn(
     cancel_handler=@process.graceful_cancel(timeout=1500),
     no_wait=true,
   )
-  group.spawn_bg(no_wait=true, allow_failure=true, () => {
+  let out = group.spawn(no_wait=true, allow_failure=true, () => {
     collect(stdout, service, "stdout", history, epoch)
   })
-  group.spawn_bg(no_wait=true, allow_failure=true, () => {
+  let err = group.spawn(no_wait=true, allow_failure=true, () => {
     collect(stderr, service, "stderr", history, epoch)
   })
-  child
+  (
+    child,
+    () => {
+      ignore(
+        @async.with_timeout_opt(300, () => {
+          out.wait() catch {
+            _ => ()
+          }
+          err.wait() catch {
+            _ => ()
+          }
+        }),
+      )
+    },
+  )
 }

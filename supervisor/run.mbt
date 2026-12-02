@@ -1,7 +1,12 @@
 ///|
 async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
   @async.with_task_group(group => {
-    let child = @platform.spawn(group, slot.service, session.history, epoch)
+    let (child, drain_logs) = @platform.spawn(
+      group,
+      slot.service,
+      session.history,
+      epoch,
+    )
     slot.set_phase(Running)
     if !@platform.ready(child, slot.service) {
       if child.try_wait() is Some(code) {
@@ -25,8 +30,7 @@ async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
         slot.set_phase(Failed)
       }
     }
-    // Let the output readers consume their final buffered data before closing.
-    @async.sleep(25)
+    drain_logs()
   }) catch {
     _ =>
       // OS errors may include environment values or executable arguments.
