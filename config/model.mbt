@@ -1,19 +1,22 @@
 ///|
 /// Readiness condition checked before dependents can start.
+#derive(Debug, Eq)
 pub(all) enum Health {
   Process
-  Tcp(String, Int)
+  Tcp(String, Int32)
   Http(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A bounded number of retries after the initial attempt.
+#derive(Debug, Eq)
 pub(all) enum Restart {
   Never
-  OnFailure(Int)
-} derive(Debug, Eq)
+  OnFailure(Int32)
+}
 
 ///|
+#derive(Debug)
 pub(all) struct Service {
   name : String
   command : Array[String]
@@ -22,22 +25,24 @@ pub(all) struct Service {
   env : Map[String, String]
   health : Health
   restart : Restart
-  startup_ms : Int
-} derive(Debug)
+  startup_ms : Int32
+}
 
 ///|
+#derive(Debug)
 pub(all) struct Stack {
   services : Array[Service]
-  parallelism : Int
-} derive(Debug)
+  parallelism : Int32
+}
 
 ///|
+#derive(Debug)
 pub suberror InvalidConfig {
   InvalidConfig(String, String)
-} derive(Debug)
+}
 
 ///|
-pub impl Show for InvalidConfig with output(self, logger) {
+pub impl Show for InvalidConfig with fn output(self, logger) {
   let InvalidConfig(path, message) = self
   logger.write_string("\{path}: \{message}")
 }
