@@ -1,5 +1,5 @@
 ///|
-fn control_line(session : @supervisor.Session, line : String) -> Bool {
+async fn control_line(session : @supervisor.Session, line : String) -> Bool {
   let words = line
     .split(" ")
     .filter(word => word.length() != 0)
@@ -12,19 +12,19 @@ fn control_line(session : @supervisor.Session, line : String) -> Bool {
     }
     ["restart", name] => {
       if session.restart(name) {
-        println("Restart requested for \{name}")
+        output_line("Restart requested for \{name}")
       } else {
-        println("Service is not ready or does not exist")
+        output_line("Service is not ready or does not exist")
       }
       true
     }
     ["status", "--json"] => {
-      println(@json.ToJson::to_json(session.status()).stringify())
+      output_line(@json.ToJson::to_json(session.status()).stringify())
       true
     }
     ["status"] => {
       for service in session.status() {
-        println(
+        output_line(
           "\{service.name}\t\{@json.ToJson::to_json(service.phase).stringify()}\t\{service.reason.unwrap_or("")}",
         )
       }
@@ -36,12 +36,12 @@ fn control_line(session : @supervisor.Session, line : String) -> Bool {
         "dropped": session.dropped_logs(),
         "entries": @json.ToJson::to_json(session.logs(service, 50)),
       }
-      println(recent.stringify())
+      output_line(recent.stringify())
       true
     }
     [] => true
     _ => {
-      println(
+      output_line(
         "Controls: status [--json], logs [--service NAME], restart NAME, down",
       )
       true

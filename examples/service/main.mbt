@@ -2,7 +2,7 @@
 async fn main {
   match @env.args()[1:] {
     ["crash"] => {
-      println("Simulated demo failure")
+      @stdio.stdout.write("Simulated demo failure\n")
       @env.exit(7)
     }
     [name, port_text] => {
@@ -10,7 +10,7 @@ async fn main {
       let address = @socket.Addr::new(0x7f000001, port)
       let server = @http.Server(address)
       defer server.close()
-      println("\{name} listening at \{server.addr.to_string()}")
+      @stdio.stdout.write("\{name} listening at \{server.addr.to_string()}\n")
       server.run_forever(
         (request, _body, connection) => {
           connection.send_response(200, "OK")

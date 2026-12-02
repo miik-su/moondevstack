@@ -59,22 +59,27 @@ async fn read_stack(path : String) -> @config.Stack {
 }
 
 ///|
-fn dot_graph(stack : @config.Stack) -> Unit {
-  println("digraph moondevstack {")
+async fn output_line(message : String) -> Unit {
+  @stdio.stdout.write(message + "\n")
+}
+
+///|
+async fn dot_graph(stack : @config.Stack) -> Unit {
+  output_line("digraph moondevstack {")
   for service in stack.services {
-    println("  \"\{service.name}\";")
+    output_line("  \"\{service.name}\";")
     for dependency in service.dependencies {
-      println("  \"\{dependency}\" -> \"\{service.name}\";")
+      output_line("  \"\{dependency}\" -> \"\{service.name}\";")
     }
   }
-  println("}")
+  output_line("}")
 }
 
 ///|
 async fn command(args : ArrayView[String]) -> Int32 {
   match args {
     [] | ["help"] | ["--help"] => {
-      println(help)
+      output_line(help)
       0
     }
     ["doctor"] => {
@@ -85,7 +90,7 @@ async fn command(args : ArrayView[String]) -> Int32 {
         "cwd_readable": exists,
         "config_readable": @fs.can_read("moondev.json"),
       }
-      println(result.stringify())
+      output_line(result.stringify())
       if exists {
         0
       } else {
@@ -110,17 +115,17 @@ async fn command(args : ArrayView[String]) -> Int32 {
           if format == "dot" {
             dot_graph(stack)
           } else {
-            println(@json.ToJson::to_json(plan.waves()).stringify())
+            output_line(@json.ToJson::to_json(plan.waves()).stringify())
           }
           0
         }
         "up" => {
           let session = @supervisor.Session::new(stack)
-          println("Foreground session started. Enter help for controls.")
+          output_line("Foreground session started. Enter help for controls.")
           let result = @async.handle_cancellation(() => {
             session.run(interact=control)
           })
-          println(@json.ToJson::to_json(session.status()).stringify())
+          output_line(@json.ToJson::to_json(session.status()).stringify())
           match result {
             Some(true) => 0
             Some(false) => 1
@@ -128,7 +133,7 @@ async fn command(args : ArrayView[String]) -> Int32 {
           }
         }
         _ => {
-          println("Configuration and dependency graph are valid")
+          output_line("Configuration and dependency graph are valid")
           0
         }
       }
