@@ -17,4 +17,4 @@ TCP probes use `{"type":"tcp","host":"127.0.0.1","port":8080}` and default to lo
 
 Use `{"policy":"on-failure","max_attempts":3}` to allow three retries in addition to the initial attempt. Backoff starts at 250 ms and caps at 5 s. Startup failures, unhealthy services and nonzero post-readiness exits spend the budget. Explicit restart resets the selected child's budget. A clean post-readiness exit consumes no retries.
 
-Prefer absolute executable paths or paths relative to the specified working directory. Commands are passed to the process API as argv; the CLI does not interpret shell syntax. See the [two-service example](../examples/multi-service/moondev.json).
+Prefer absolute executable paths or paths relative to the specified working directory. Commands are passed to the process API as argv. The CLI does not interpret shell syntax. See the [two-service example](../examples/multi-service/moondev.json).

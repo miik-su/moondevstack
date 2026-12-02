@@ -67,12 +67,21 @@ async fn collect(
 }
 
 ///|
+#derive(Debug)
+suberror LaunchError {
+  LaunchError(String)
+}
+
+///|
 pub async fn spawn(
   group : @async.TaskGroup[Unit],
   service : @config.Service,
   history : @logging.Buffer,
   epoch : Int64,
 ) -> (@process.Process, async () -> Unit) {
+  guard service.command is [program, .. arguments] && program.length() > 0 else {
+    raise LaunchError("empty executable")
+  }
   let (stdout, stdout_target) = @process.read_from_process()
   errdefer stdout.close()
   errdefer stdout_target.close()
@@ -90,8 +99,8 @@ pub async fn spawn(
   defer writer.close()
   let child = @process.spawn(
     group,
-    service.command[0],
-    service.command[1:],
+    program,
+    arguments,
     cwd?,
     extra_env=child_env,
     inherit_env=false,

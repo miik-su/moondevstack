@@ -6,6 +6,7 @@ import {
   "miik-su/moondevstack/logging",
   "moonbitlang/async",
   "moonbitlang/async/process",
+  "moonbitlang/core/debug",
 }
 
 // Values
@@ -16,6 +17,8 @@ pub async fn ready(@process.Process, @config.Service) -> Bool
 pub async fn spawn(@async.TaskGroup[Unit], @config.Service, @logging.Buffer, Int64) -> (@process.Process, async () -> Unit)
 
 // Errors
+#derive(@debug.Debug)
+type LaunchError
 
 // Types and methods
 

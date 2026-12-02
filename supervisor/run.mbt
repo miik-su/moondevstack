@@ -16,7 +16,7 @@ async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
         slot.set_phase(Unhealthy)
         slot.reason = Some("readiness check timed out")
         child.cancel()
-        ignore(child.wait())
+        slot.exit_code = Some(child.wait())
       }
       slot.set_phase(Failed)
     } else {
@@ -35,7 +35,7 @@ async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
           slot.set_phase(Unhealthy)
           slot.reason = Some("service failed three consecutive health checks")
           child.cancel()
-          ignore(child.wait())
+          slot.exit_code = Some(child.wait())
           slot.set_phase(Failed)
         }
       }

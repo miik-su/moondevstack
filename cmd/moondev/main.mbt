@@ -38,8 +38,14 @@ fn parse_options(
 
 ///|
 async fn read_stack(path : String) -> @config.Stack {
+  guard @fs.kind(path) is Regular else {
+    raise Usage("configuration must be a regular file")
+  }
   let source = @fs.open(path, mode=ReadOnly)
   defer source.close()
+  guard source.kind() is Regular else {
+    raise Usage("configuration must be a regular file")
+  }
   let buffer = FixedArray::make(262145, b'\x00')
   let size = for offset = 0; offset < buffer.length(); {
     let count = source.read(buffer, offset~, max_len=buffer.length() - offset)
@@ -125,7 +131,9 @@ async fn command(args : ArrayView[String]) -> Int32 {
           let result = @async.handle_cancellation(() => {
             session.run(interact=control)
           })
-          output_line(@json.ToJson::to_json(session.status()).stringify())
+          if result is Some(_) {
+            output_line(@json.ToJson::to_json(session.status()).stringify())
+          }
           match result {
             Some(true) => 0
             Some(false) => 1
