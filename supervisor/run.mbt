@@ -21,13 +21,23 @@ async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
       slot.set_phase(Failed)
     } else {
       slot.set_phase(Healthy)
-      let code = child.wait()
-      slot.exit_code = Some(code)
-      if code == 0 {
-        slot.set_phase(Stopped)
-      } else {
-        slot.reason = Some("process exited with nonzero status")
-        slot.set_phase(Failed)
+      match @platform.monitor(child, slot.service.health) {
+        Some(code) => {
+          slot.exit_code = Some(code)
+          if code == 0 {
+            slot.set_phase(Stopped)
+          } else {
+            slot.reason = Some("process exited with nonzero status")
+            slot.set_phase(Failed)
+          }
+        }
+        None => {
+          slot.set_phase(Unhealthy)
+          slot.reason = Some("service failed three consecutive health checks")
+          child.cancel()
+          ignore(child.wait())
+          slot.set_phase(Failed)
+        }
       }
     }
     drain_logs()

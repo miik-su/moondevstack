@@ -1,5 +1,5 @@
 ///|
-async test "HTTP readiness gates a dependent and TCP confirms its listener" {
+async test "HTTP gates dependency startup and sustained health loss stops the upstream" {
   let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
   defer server.close()
   let port = server.addr.port()
@@ -24,7 +24,7 @@ async test "HTTP readiness gates a dependent and TCP confirms its listener" {
     ],
     parallelism: 2,
   })
-  @async.with_timeout(10000, () => {
+  @async.with_timeout(15000, () => {
     @async.with_task_group(group => {
       group.spawn_bg(no_wait=true, () => {
         server.run_forever(
@@ -39,7 +39,7 @@ async test "HTTP readiness gates a dependent and TCP confirms its listener" {
           allow_failure=true,
         )
       })
-      assert_true(
+      assert_false(
         session.run(interact=session => {
           while !(session.status()[0].phase is Running) {
             @async.sleep(10)
@@ -50,6 +50,14 @@ async test "HTTP readiness gates a dependent and TCP confirms its listener" {
           while !(session.status()[1].phase is Healthy) {
             @async.sleep(10)
           }
+          accepting.val = false
+          while !(session.status()[0].phase is Failed) {
+            @async.sleep(25)
+          }
+          assert_eq(
+            session.status()[0].reason,
+            Some("service failed three consecutive health checks"),
+          )
           session.stop()
         }),
       )
