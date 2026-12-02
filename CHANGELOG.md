@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0
+
+- Decode strict JSON service definitions with limits, field-aware errors and duplicate key detection.
+- Resolve dependency waves and explain invalid references and cycles.
+- Run a foreground native supervisor with bounded startup, process/HTTP/TCP checks, recovery and reverse-order shutdown.
+- Add foreground status, logs, restart and down controls, plus check, graph and doctor commands.
+- Provide MoonBit demo services, a recovery example, and focused Linux CI.
+
+The first release candidate manages direct child processes in its foreground session. See [compatibility](docs/compatibility.md) for the process and control boundaries.
