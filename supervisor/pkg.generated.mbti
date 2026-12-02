@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/supervisor"
+
+import {
+  "miik-su/moondevstack/config",
+  "miik-su/moondevstack/graph",
+  "miik-su/moondevstack/lifecycle",
+  "miik-su/moondevstack/logging",
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Session {
+  slots : Map[String, Slot]
+  waves : Array[Array[String]]
+  parallelism : Int32
+  history : @logging.Buffer
+  mut shutdown : Bool
+  mut used : Bool
+}
+pub fn Session::dropped_logs(Self) -> Int64
+pub fn Session::logs(Self, String?, Int32) -> Array[@logging.Entry]
+pub fn Session::new(@config.Stack) -> Self raise @graph.InvalidGraph
+pub fn Session::restart(Self, String) -> Bool
+pub async fn Session::run(Self, interact? : async (Self) -> Unit) -> Bool
+pub fn Session::status(Self) -> Array[Status]
+pub fn Session::stop(Self) -> Unit
+
+type Slot
+
+#derive(@json.ToJson)
+pub(all) struct Status {
+  name : String
+  phase : @lifecycle.Phase
+  retries : Int32
+  exit_code : Int32?
+  reason : String?
+}
+
+// Type aliases
+
+// Traits

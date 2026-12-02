@@ -30,10 +30,10 @@ pub fn transition_allowed(from : Phase, to : Phase) -> Bool {
     | (Healthy, Unhealthy | Stopped | Failed | Stopping)
     | (Unhealthy, Failed | Stopping)
     | (Failed, Backoff | Stopping)
-    | (Backoff, Starting | Stopping)
+    | (Backoff, Starting | Blocked | Stopping)
     | (Blocked, Stopping)
     | (Stopping, Stopped)
-    | (Stopped, Starting) => true
+    | (Stopped, Pending) => true
     _ => false
   }
 }
