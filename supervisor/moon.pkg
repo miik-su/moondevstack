@@ -15,4 +15,6 @@ import {
   "miik-su/moondevstack/supervisor",
   "moonbitlang/async",
   "moonbitlang/core/env",
+  "moonbitlang/async/http",
+  "moonbitlang/async/socket",
 } for "test"
