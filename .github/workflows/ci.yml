@@ -1,0 +1,28 @@
+name: Native smoke checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/moonbit-install.sh" https://cli.moonbitlang.com/install/unix.sh
+          bash "$RUNNER_TEMP/moonbit-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check native build
+        run: moon check --target native
+      - name: Exercise configuration and dependency validation
+        run: |
+          moon test config --target wasm-gc
+          moon test graph --target wasm-gc
+      - name: Exercise native supervision and readiness
+        run: moon test supervisor --target native
