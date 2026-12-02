@@ -19,7 +19,13 @@ jobs:
           bash "$RUNNER_TEMP/moonbit-install.sh"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Check native build
-        run: moon check --target native
+        run: |
+          moon version --all
+          moon update
+          moon check --target native
+          moon build --target native
+      - name: Exercise CLI graph output
+        run: moon run --target native cmd/moondev -- graph --config examples/multi-service/moondev.json
       - name: Exercise configuration and dependency validation
         run: |
           moon test config --target wasm-gc
