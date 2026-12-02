@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/logging"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Buffer {
+  entries : FixedArray[Entry?]
+  mut next : Int32
+  mut count : Int32
+  mut dropped : Int64
+}
+pub fn Buffer::append(Self, Entry) -> Unit
+pub fn Buffer::dropped(Self) -> Int64
+pub fn Buffer::new(Int32) -> Self
+pub fn Buffer::recent(Self, String?, Int32) -> Array[Entry]
+
+#derive(@json.ToJson)
+pub(all) struct Entry {
+  service : String
+  stream : String
+  elapsed_ms : Int64
+  text : String
+}
+
+// Type aliases
+
+// Traits

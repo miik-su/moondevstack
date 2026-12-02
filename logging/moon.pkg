@@ -1,0 +1,3 @@
+import {
+  "miik-su/moondevstack/logging",
+} for "test"
