@@ -1,0 +1,156 @@
+///|
+let help : String =
+  #|moondev <command>
+  #|  check [--config FILE]                 Validate configuration and dependencies
+  #|  graph [--config FILE] [--format json|dot]
+  #|  up [--config FILE]                    Run the foreground supervisor
+  #|  doctor                               Check local runtime prerequisites
+  #|In the foreground session, enter status [--json], logs [--service NAME],
+  #|restart NAME, or down. Ctrl-C also requests process cancellation.
+
+///|
+#derive(Debug)
+suberror Usage {
+  Usage(String)
+}
+
+///|
+fn parse_options(
+  args : ArrayView[String],
+  allowed : Array[String],
+) -> Map[String, String] raise Usage {
+  let options = Map([])
+  for rest = args {
+    match rest {
+      [] => break
+      [key, value, .. tail] if allowed.contains(key) &&
+        !options.contains(key) &&
+        value != "" &&
+        !value.has_prefix("--") => {
+        options[key] = value
+        continue tail
+      }
+      _ => raise Usage("invalid or repeated option")
+    }
+  }
+  options
+}
+
+///|
+async fn read_stack(path : String) -> @config.Stack {
+  let source = @fs.open(path, mode=ReadOnly)
+  defer source.close()
+  let buffer = FixedArray::make(262145, b'\x00')
+  let size = for offset = 0; offset < buffer.length(); {
+    let count = source.read(buffer, offset~, max_len=buffer.length() - offset)
+    if count == 0 {
+      break offset
+    }
+    continue offset + count
+  } nobreak {
+    buffer.length()
+  }
+  if size > 262144 {
+    raise Usage("configuration exceeds 256 KiB")
+  }
+  @config.parse(
+    @utf8.decode(Bytes::from_array([ for i in 0..<size => buffer[i] ])),
+  )
+}
+
+///|
+fn dot_graph(stack : @config.Stack) -> Unit {
+  println("digraph moondevstack {")
+  for service in stack.services {
+    println("  \"\{service.name}\";")
+    for dependency in service.dependencies {
+      println("  \"\{dependency}\" -> \"\{service.name}\";")
+    }
+  }
+  println("}")
+}
+
+///|
+async fn command(args : ArrayView[String]) -> Int32 {
+  match args {
+    [] | ["help"] | ["--help"] => {
+      println(help)
+      0
+    }
+    ["doctor"] => {
+      let cwd = @env.current_dir()
+      let exists = cwd is Some(path) && @fs.can_read(path)
+      let result : Json = {
+        "native": true,
+        "cwd_readable": exists,
+        "config_readable": @fs.can_read("moondev.json"),
+      }
+      println(result.stringify())
+      if exists {
+        0
+      } else {
+        1
+      }
+    }
+    ["check" | "config-check" | "graph" | "up" as verb, .. tail] => {
+      let allowed = if verb == "graph" {
+        ["--config", "--format"]
+      } else {
+        ["--config"]
+      }
+      let opts = parse_options(tail, allowed)
+      let format = opts.get("--format").unwrap_or("json")
+      if !(format is ("json" | "dot")) {
+        raise Usage("expected --format json or dot")
+      }
+      let stack = read_stack(opts.get("--config").unwrap_or("moondev.json"))
+      let plan = @graph.plan(stack)
+      match verb {
+        "graph" => {
+          if format == "dot" {
+            dot_graph(stack)
+          } else {
+            println(@json.ToJson::to_json(plan.waves()).stringify())
+          }
+          0
+        }
+        "up" => {
+          let session = @supervisor.Session::new(stack)
+          println("Foreground session started. Enter help for controls.")
+          let result = @async.handle_cancellation(() => {
+            session.run(interact=control)
+          })
+          println(@json.ToJson::to_json(session.status()).stringify())
+          match result {
+            Some(true) => 0
+            Some(false) => 1
+            None => 130
+          }
+        }
+        _ => {
+          println("Configuration and dependency graph are valid")
+          0
+        }
+      }
+    }
+    _ => raise Usage("unknown command or invalid arguments; run moondev --help")
+  }
+}
+
+///|
+async fn main {
+  @signal.set_global_cancellation_signals([SIGINT, SIGTERM])
+  let code = command(@env.args()[1:]) catch {
+    Usage(message) => {
+      @stdio.stderr.write(message + "\n")
+      2
+    }
+    err => {
+      @stdio.stderr.write(err.to_string() + "\n")
+      1
+    }
+  }
+  if code != 0 {
+    @env.exit(code)
+  }
+}
