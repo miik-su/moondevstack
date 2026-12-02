@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub async fn ready(@process.Process, @config.Service) -> Bool
+
 pub async fn spawn(@async.TaskGroup[Unit], @config.Service, @logging.Buffer, Int64) -> @process.Process
 
 // Errors

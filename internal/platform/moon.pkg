@@ -3,6 +3,8 @@ import {
   "miik-su/moondevstack/logging",
   "moonbitlang/async",
   "moonbitlang/async/process",
+  "moonbitlang/async/http",
+  "moonbitlang/async/socket",
   "moonbitlang/core/encoding/utf8",
 }
 
