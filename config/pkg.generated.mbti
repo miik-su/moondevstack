@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/config"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(@debug.Debug)
+pub suberror InvalidConfig {
+  InvalidConfig(String, String)
+}
+pub impl Show for InvalidConfig
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Health {
+  Process
+  Tcp(String, Int32)
+  Http(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Restart {
+  Never
+  OnFailure(Int32)
+}
+
+#derive(@debug.Debug)
+pub(all) struct Service {
+  name : String
+  command : Array[String]
+  cwd : String?
+  dependencies : Array[String]
+  env : Map[String, String]
+  health : Health
+  restart : Restart
+  startup_ms : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct Stack {
+  services : Array[Service]
+  parallelism : Int32
+}
+
+// Type aliases
+
+// Traits

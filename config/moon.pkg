@@ -1,0 +1,8 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/debug",
+}
+
+import {
+  "miik-su/moondevstack/config",
+} for "test"
