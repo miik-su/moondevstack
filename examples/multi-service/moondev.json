@@ -3,7 +3,7 @@
   "services": {
     "api": {
       "command": [
-        "./_build/native/debug/build/examples/service/service",
+        "./_build/native/debug/build/examples/service/service.exe",
         "api",
         "19171"
       ],
@@ -14,7 +14,7 @@
     },
     "web": {
       "command": [
-        "./_build/native/debug/build/examples/service/service",
+        "./_build/native/debug/build/examples/service/service.exe",
         "web",
         "19172"
       ],

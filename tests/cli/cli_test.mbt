@@ -1,11 +1,6 @@
 ///|
 async test "foreground CLI reports state, restarts a service and shuts down" {
-  let suffix = if @env.get_env_var("SystemRoot") is Some(_) {
-    ".exe"
-  } else {
-    ""
-  }
-  let cli = "./_build/native/debug/build/cmd/moondev/moondev" + suffix
+  let cli = "./_build/native/debug/build/cmd/moondev/moondev.exe"
   @async.with_timeout(12000, () => {
     @async.with_task_group(group => {
       let (stdin, input) = @process.write_to_process()

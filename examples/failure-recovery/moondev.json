@@ -2,7 +2,7 @@
   "services": {
     "crash": {
       "command": [
-        "./_build/native/debug/build/examples/service/service",
+        "./_build/native/debug/build/examples/service/service.exe",
         "crash"
       ],
       "restart": {
