@@ -1,0 +1,14 @@
+{
+  "services": {
+    "crash": {
+      "command": [
+        "./_build/native/debug/build/examples/service/service",
+        "crash"
+      ],
+      "restart": {
+        "policy": "on-failure",
+        "max_attempts": 2
+      }
+    }
+  }
+}

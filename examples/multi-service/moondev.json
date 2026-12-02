@@ -1,0 +1,34 @@
+{
+  "parallelism": 2,
+  "services": {
+    "api": {
+      "command": [
+        "./_build/native/debug/build/examples/service/service",
+        "api",
+        "19171"
+      ],
+      "health": {
+        "type": "http",
+        "url": "http://127.0.0.1:19171/health"
+      }
+    },
+    "web": {
+      "command": [
+        "./_build/native/debug/build/examples/service/service",
+        "web",
+        "19172"
+      ],
+      "depends_on": [
+        "api"
+      ],
+      "health": {
+        "type": "tcp",
+        "port": 19172
+      },
+      "restart": {
+        "policy": "on-failure",
+        "max_attempts": 2
+      }
+    }
+  }
+}
