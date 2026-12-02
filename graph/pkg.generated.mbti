@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/graph"
+
+import {
+  "miik-su/moondevstack/config",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn plan(@config.Stack) -> Plan raise InvalidGraph
+
+// Errors
+#derive(@debug.Debug)
+pub suberror InvalidGraph {
+  InvalidGraph(String)
+}
+pub impl Show for InvalidGraph
+
+// Types and methods
+pub struct Plan {
+  waves : Array[Array[String]]
+}
+pub fn Plan::waves(Self) -> Array[Array[String]]
+
+// Type aliases
+
+// Traits
