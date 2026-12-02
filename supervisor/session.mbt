@@ -2,6 +2,7 @@
 struct Slot {
   service : @config.Service
   mut phase : @lifecycle.Phase
+  mut starts : Int32
   mut retries : Int32
   mut exit_code : Int32?
   mut reason : String?
@@ -15,6 +16,7 @@ struct Slot {
 pub(all) struct Status {
   name : String
   phase : @lifecycle.Phase
+  starts : Int32
   retries : Int32
   exit_code : Int32?
   reason : String?
@@ -46,6 +48,7 @@ pub fn Session::new(stack : @config.Stack) -> Session raise @graph.InvalidGraph 
     slots[service.name] = {
       service,
       phase: Pending,
+      starts: 0,
       retries: 0,
       exit_code: None,
       reason: None,
@@ -71,6 +74,7 @@ pub fn Session::status(self : Session) -> Array[Status] {
       {
         name,
         phase: slot.phase,
+        starts: slot.starts,
         retries: slot.retries,
         exit_code: slot.exit_code,
         reason: slot.reason,

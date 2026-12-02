@@ -128,6 +128,7 @@ pub async fn Session::run(
             now >= slot.retry_at &&
             deps.iter().all(dep => self.slots[dep].phase is Healthy) {
             slot.set_phase(Starting)
+            slot.starts += 1
             slot.exit_code = None
             slot.reason = None
             slot.retry_at = 0L

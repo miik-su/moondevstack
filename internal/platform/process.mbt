@@ -73,12 +73,18 @@ pub async fn spawn(
   errdefer stderr.close()
   errdefer stderr_target.close()
   let cwd = service.cwd.map(path => path[:])
+  let child_env = Map::from_iter(service.env.iter())
+  // The Windows runtime needs a Windows directory and a nonempty environment block.
+  if @env.get_env_var("SystemRoot") is Some(root) &&
+    !child_env.iter().any(pair => pair.0.to_lower() == "systemroot") {
+    child_env["SystemRoot"] = root
+  }
   let child = @process.spawn(
     group,
     service.command[0],
     service.command[1:],
     cwd?,
-    extra_env=service.env,
+    extra_env=child_env,
     inherit_env=false,
     stdin=input,
     stdout=stdout_target,

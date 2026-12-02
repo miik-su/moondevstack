@@ -36,6 +36,7 @@ type Slot
 pub(all) struct Status {
   name : String
   phase : @lifecycle.Phase
+  starts : Int32
   retries : Int32
   exit_code : Int32?
   reason : String?
