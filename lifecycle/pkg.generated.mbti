@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/lifecycle"
+
+import {
+  "miik-su/moondevstack/config",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn retry_delay(@config.Restart, Int32) -> Int32?
+
+pub fn transition_allowed(Phase, Phase) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Phase {
+  Pending
+  Starting
+  Running
+  Healthy
+  Unhealthy
+  Backoff
+  Stopping
+  Stopped
+  Failed
+  Blocked
+}
+
+// Type aliases
+
+// Traits

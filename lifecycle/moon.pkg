@@ -1,0 +1,8 @@
+import {
+  "miik-su/moondevstack/config",
+}
+
+import {
+  "miik-su/moondevstack/config",
+  "miik-su/moondevstack/lifecycle",
+} for "test"
