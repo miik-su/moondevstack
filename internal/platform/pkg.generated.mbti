@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "miik-su/moondevstack/internal/platform"
+
+import {
+  "miik-su/moondevstack/config",
+  "miik-su/moondevstack/logging",
+  "moonbitlang/async",
+  "moonbitlang/async/process",
+}
+
+// Values
+pub async fn spawn(@async.TaskGroup[Unit], @config.Service, @logging.Buffer, Int64) -> @process.Process
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

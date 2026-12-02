@@ -1,0 +1,96 @@
+///|
+fn record(
+  bytes : Array[Byte],
+  oversized : Bool,
+  service : @config.Service,
+  stream : String,
+  history : @logging.Buffer,
+  epoch : Int64,
+) -> Unit {
+  let text = if oversized {
+    "[oversized output omitted]"
+  } else {
+    let message = @utf8.decode_lossy(Bytes::from_array(bytes))
+      .trim_end(chars="\r")
+      .to_owned()
+    // Omit the entire line to avoid partial replacement and disclosure.
+    if service.env.iter().any(pair => pair.1 != "" && message.contains(pair.1)) {
+      "[output containing configured environment value omitted]"
+    } else {
+      message
+    }
+  }
+  history.append({
+    service: service.name,
+    stream,
+    elapsed_ms: @async.now() - epoch,
+    text,
+  })
+}
+
+///|
+async fn collect(
+  input : @process.ReadFromProcess,
+  service : @config.Service,
+  stream : String,
+  history : @logging.Buffer,
+  epoch : Int64,
+) -> Unit {
+  defer input.close()
+  let line = []
+  let mut oversized = false
+  while input.read_some(max_len=4096) is Some(chunk) {
+    for byte in chunk {
+      if byte == b'\n' {
+        record(line, oversized, service, stream, history, epoch)
+        line.clear()
+        oversized = false
+      } else if line.length() == 4096 {
+        oversized = true
+      } else {
+        line.push(byte)
+      }
+    }
+  }
+  if line.length() > 0 || oversized {
+    record(line, oversized, service, stream, history, epoch)
+  }
+}
+
+///|
+pub async fn spawn(
+  group : @async.TaskGroup[Unit],
+  service : @config.Service,
+  history : @logging.Buffer,
+  epoch : Int64,
+) -> @process.Process {
+  let (input, writer) = @process.write_to_process()
+  defer writer.close()
+  let (stdout, stdout_target) = @process.read_from_process()
+  errdefer stdout.close()
+  errdefer stdout_target.close()
+  let (stderr, stderr_target) = @process.read_from_process()
+  errdefer stderr.close()
+  errdefer stderr_target.close()
+  let cwd = service.cwd.map(path => path[:])
+  let child = @process.spawn(
+    group,
+    service.command[0],
+    service.command[1:],
+    cwd?,
+    extra_env=service.env,
+    inherit_env=false,
+    stdin=input,
+    stdout=stdout_target,
+    stderr=stderr_target,
+    cancel_handler=@process.graceful_cancel(timeout=1500),
+    no_wait=true,
+  )
+  group.spawn_bg(no_wait=true, allow_failure=true, () => {
+    collect(stdout, service, "stdout", history, epoch)
+  })
+  group.spawn_bg(no_wait=true, allow_failure=true, () => {
+    collect(stderr, service, "stderr", history, epoch)
+  })
+  child
+}
