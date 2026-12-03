@@ -1,6 +1,15 @@
 ///|
 async fn main {
   match @env.args()[1:] {
+    ["soak-logs"] => {
+      let line = "moondev soak ".repeat(78) + "\n"
+      let batch = line.repeat(8)
+      for ;; {
+        @stdio.stdout.write(batch)
+        @stdio.stderr.write(batch)
+        @async.sleep(40)
+      }
+    }
     ["crash"] => {
       @stdio.stdout.write("Simulated demo failure\n")
       @env.exit(7)

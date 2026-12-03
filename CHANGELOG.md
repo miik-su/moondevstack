@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a separate Linux soak for memory, descriptor and thread usage during sustained log traffic and authenticated CLI queries.
+
 - Reap Linux CLI service descendants after shutdown or service exit, even when they detach from the original process group.
 
 - Add opt-in cross-terminal status, logs, restart and shutdown through a private instance directory and authenticated loopback connection.
