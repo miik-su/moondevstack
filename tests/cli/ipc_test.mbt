@@ -1,0 +1,103 @@
+///|
+#cfg(platform="linux")
+async test "separate clients authenticate and control a private instance" {
+  let cli = "./_build/native/debug/build/cmd/moondev/moondev.exe"
+  let tmp = @fs.tmpdir(prefix="moondevstack-ipc")
+  defer @fs.rmdir(tmp, recursive=true)
+  let config = tmp + "/stack.json"
+  let instance = tmp + "/instance"
+  @fs.write_file(
+    config,
+    (
+      #|{"services":{"worker":{"command":["/bin/sleep","30"]}}}
+    ),
+  )
+  @async.with_timeout(12000, () => {
+    @async.with_task_group(group => {
+      let (stdin, input) = @process.write_to_process()
+      defer input.close()
+      let (output, stdout) = @process.read_from_process()
+      defer output.close()
+      let child = @process.spawn(
+        group,
+        cli,
+        ["up", "--config", config, "--instance", instance],
+        stdin~,
+        stdout~,
+        no_wait=true,
+      )
+      guard output.read_until("\n") is Some(banner) &&
+        banner.contains("Foreground session") else {
+        fail("instance did not start")
+      }
+      let (mode_code, modes) = @process.collect_stdout("stat", [
+        "-c",
+        "%a",
+        instance,
+        instance + "/endpoint",
+      ])
+      assert_eq(mode_code, 0)
+      assert_eq(modes.text().trim().to_owned(), "700\n600")
+      let duplicate = @process.run(cli, [
+        "up", "--config", config, "--instance", instance,
+      ])
+      assert_true(duplicate != 0)
+
+      let endpoint = @json.parse(@fs.read_file(instance + "/endpoint").text())
+      guard endpoint is [Number(port, ..), String(_)] else {
+        fail("missing private endpoint")
+      }
+      let raw = @socket.Tcp::connect(
+        @socket.Addr::new(0x7f000001, port.to_int()),
+      )
+      defer raw.close()
+      raw.write(
+        Json::string(
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        ).stringify() +
+        "\n",
+      )
+      guard raw.read_until("\n") is Some(_) else {
+        fail("missing server proof")
+      }
+      raw.write("[\"incorrect\",[\"down\"]]\n")
+      guard raw.read_until("\n") is Some(rejected) &&
+        @json.parse(rejected) is [1, ..] else {
+        fail("unauthenticated down was not rejected")
+      }
+
+      async fn wait_for_starts(expected : Int32) -> Unit {
+        for ;; {
+          let (code, response) = @process.collect_stdout(cli, [
+            "status", "--instance", instance, "--json",
+          ])
+          assert_eq(code, 0)
+          if @json.parse(response.text())
+            is [{ "phase": "Healthy", "starts": Number(starts, ..), .. }] &&
+            starts.to_int() == expected {
+            break
+          }
+          @async.sleep(25)
+        }
+      }
+      wait_for_starts(1)
+      assert_eq(
+        @process.run(cli, ["restart", "worker", "--instance", instance]),
+        0,
+      )
+      wait_for_starts(2)
+      let (log_code, log_output) = @process.collect_stdout(cli, [
+        "logs", "--instance", instance, "--service", "worker",
+      ])
+      assert_eq(log_code, 0)
+      assert_true(@json.parse(log_output.text()) is { "entries": [], .. })
+      assert_eq(@process.run(cli, ["down", "--instance", instance]), 0)
+      guard output.read_until("\n") is Some(state) &&
+        @json.parse(state) is [{ "phase": "Stopped", .. }] else {
+        fail("foreground instance did not complete shutdown")
+      }
+      assert_eq(child.wait(), 0)
+      assert_false(@fs.exists(instance))
+    })
+  })
+}

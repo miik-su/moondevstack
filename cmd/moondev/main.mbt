@@ -3,7 +3,8 @@ let help : String =
   #|moondev <command>
   #|  check [--config FILE]                 Validate configuration and dependencies
   #|  graph [--config FILE] [--format json|dot]
-  #|  up [--config FILE]                    Run the foreground supervisor
+  #|  up [--config FILE] [--instance DIR]   Run the foreground supervisor
+  #|  status|logs|restart|down --instance DIR   Control a running POSIX instance
   #|  doctor                               Check local runtime prerequisites
   #|In the foreground session, enter status [--json], logs [--service NAME],
   #|restart NAME, or down. Ctrl-C also requests process cancellation.
@@ -103,9 +104,12 @@ async fn command(args : ArrayView[String]) -> Int32 {
         1
       }
     }
+    ["status" | "logs" | "restart" | "down", ..] => remote_command(args)
     ["check" | "config-check" | "graph" | "up" as verb, .. tail] => {
       let allowed = if verb == "graph" {
         ["--config", "--format"]
+      } else if verb == "up" {
+        ["--config", "--instance"]
       } else {
         ["--config"]
       }
@@ -127,9 +131,16 @@ async fn command(args : ArrayView[String]) -> Int32 {
         }
         "up" => {
           let session = @supervisor.Session::new(stack)
-          output_line("Foreground session started. Enter help for controls.")
           let result = @async.handle_cancellation(() => {
-            session.run(interact=control)
+            match opts.get("--instance") {
+              Some(directory) => run_with_instance(session, directory)
+              None => {
+                output_line(
+                  "Foreground session started. Enter help for controls.",
+                )
+                session.run(interact=control)
+              }
+            }
           })
           if result is Some(_) {
             output_line(@json.ToJson::to_json(session.status()).stringify())

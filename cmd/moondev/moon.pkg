@@ -4,11 +4,15 @@ import {
   "miik-su/moondevstack/supervisor",
   "moonbitlang/async",
   "moonbitlang/async/fs",
+  "moonbitlang/async/io",
+  "moonbitlang/async/socket",
+  "moonbitlang/core/encoding/hex",
   "moonbitlang/async/signal",
   "moonbitlang/async/stdio",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
 }
 
 pkgtype(kind: "executable")

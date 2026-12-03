@@ -12,6 +12,7 @@ import {
 type Usage
 
 // Types and methods
+type ControlResult
 
 // Type aliases
 
