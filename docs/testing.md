@@ -17,4 +17,4 @@ After building the Native artifacts, run the same foreground path automatically 
 
 Linux runs an additional cross-terminal case that checks 0700/0600 permissions, directory collisions, incorrect authentication, successful restart and shutdown, and removal of the instance descriptor.
 
-A Linux resource regression check records the PIDs of 25 consecutive child attempts and compares the supervisor's open descriptor count before and after. This exercises repeated restart cleanup. Detached descendants and long-duration memory profiling remain outside the checks.
+A separate Linux resource check (`moon test tests/resources --target native`) records the PIDs of 25 consecutive child attempts and compares the supervisor's open descriptor count before and after. This exercises repeated restart cleanup. Detached descendants and long-duration memory profiling remain outside the checks.
