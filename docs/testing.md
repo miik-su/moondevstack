@@ -15,4 +15,6 @@ To manually exercise the CLI, use the [two-service demo](../README.md). Check `s
 
 After building the Native artifacts, run the same foreground path automatically with `moon test tests/cli --target native`. The check exercises stdin controls and confirms that both demo ports are closed once `down` returns.
 
-Detached descendants, long-running resource profiling, and cross-terminal controls are outside these smoke checks.
+Linux runs an additional cross-terminal case that checks 0700/0600 permissions, directory collisions, incorrect authentication, successful restart and shutdown, and removal of the instance descriptor.
+
+Detached descendants and long-running resource profiling are outside these smoke checks.

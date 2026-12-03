@@ -22,6 +22,8 @@ The example starts two MoonBit HTTP services on loopback ports 19171 and 19172. 
 | `restart web` | Replace the running child for the selected service. |
 | `down` | Stop children in reverse dependency order and exit. |
 
+On Linux, add `--instance .moondev` to `up` to enable authenticated controls from a second terminal. See [cross-terminal controls](docs/instance-control.md) for usage and directory requirements.
+
 Outside a session, use `graph --format dot` to export a graph and `doctor` for a quick check of the current working directory and default config file. See [configuration](docs/configuration.md), [architecture](docs/architecture.md), [compatibility](docs/compatibility.md) and [testing](docs/testing.md).
 
 For a bounded failure demo, run `up --config examples/failure-recovery/moondev.json`. It exits with status 1 after one initial attempt and two retries. Run all examples from the repository root.

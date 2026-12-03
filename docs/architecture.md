@@ -6,6 +6,6 @@ The native `supervisor` owns one foreground session. It starts services up to th
 
 The native adapter wraps the official async process, HTTP and socket APIs. Each attempt owns one child and its two output collectors in a task group. The in-memory log ring merges lines from both streams. It tracks discarded records and drains available output for a bounded time after normal child exit.
 
-The `down` control stops admitting new work, cancels services in reverse dependency waves, and waits for cancellation to settle. A terminal signal uses the async runtime cancellation path. No PID file, daemon, or control listener is required by the foreground session.
+The `down` control stops admitting new work, cancels services in reverse dependency waves, and waits for cancellation to settle. A terminal signal uses the async runtime cancellation path. The default session only uses stdin. An optional authenticated loopback listener exposes the same session commands. Both modes use the same process handles and never schedule shutdown from a PID file.
 
 Application packages expose MoonBit interfaces. The CLI is a thin client for configuration, graph output, diagnostics, and interactive session control.

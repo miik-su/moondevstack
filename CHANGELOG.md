@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add opt-in cross-terminal status, logs, restart and shutdown through a private instance directory and authenticated loopback connection.
+
 ## 0.1.0
 
 - Decode strict JSON service definitions with limits, field-aware errors and duplicate key detection.
