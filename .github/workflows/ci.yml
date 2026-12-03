@@ -32,5 +32,5 @@ jobs:
           moon test graph --target wasm-gc
       - name: Exercise native supervision and readiness
         run: moon test supervisor --target native
-      - name: Exercise the foreground CLI with two real services
+      - name: Exercise foreground and cross-terminal CLI controls
         run: moon test tests/cli --target native

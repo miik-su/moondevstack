@@ -1,6 +1,6 @@
 ///|
-#cfg(platform="linux")
 async test "separate clients authenticate and control a private instance" {
+  guard @fs.exists("/proc/self/fd") else { return }
   let cli = "./_build/native/debug/build/cmd/moondev/moondev.exe"
   let tmp = @fs.tmpdir(prefix="moondevstack-ipc")
   defer @fs.rmdir(tmp, recursive=true)

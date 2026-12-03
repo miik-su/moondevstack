@@ -1,6 +1,6 @@
 ///|
-#cfg(platform="linux")
 async test "repeated restarts reap all direct children and release their descriptors" {
+  guard @fs.exists("/proc/self/fd") else { return }
   let worker = service("worker", [
     "/bin/sh", "-c", "printf '%s\\n' \"$$\"; exec /bin/sleep 30",
   ])
