@@ -17,7 +17,7 @@ After building the Native artifacts, run the same foreground path automatically 
 
 Linux runs an additional cross-terminal case that checks 0700/0600 permissions, directory collisions, incorrect authentication, successful restart and shutdown, and removal of the instance descriptor.
 
-A separate Linux resource check (`moon test tests/resources --target native`) records the PIDs of 25 consecutive child attempts and compares the supervisor's open descriptor count before and after. This exercises repeated restart cleanup. On Linux, `moon test tests/descendants --target native` exercises detached descendants on explicit shutdown, root failure and abrupt supervisor exit. It also checks that unrelated children survive and the executable's search path does not leak into the service environment.
+A separate Linux resource check (`moon test tests/resources --target native`) records the PIDs of 25 consecutive child attempts and compares the supervisor's open descriptor count before and after. This exercises repeated restart cleanup. On Linux, `moon test tests/descendants --target native` exercises detached descendants on explicit shutdown, forced restart, root failure and abrupt supervisor exit. It also checks that unrelated children survive and the executable's search path does not leak into the service environment.
 
 The separate Linux soak checks steady-state resources under sustained stdout and stderr traffic and repeated authenticated CLI queries. Run it from the repository root after a native build:
 

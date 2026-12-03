@@ -7,7 +7,7 @@ async fn fixture_config(directory : String, tail : String) -> String {
   // setsid --fork makes the command a grandchild in a different session.
   // It ignores TERM so cleanup must actually reap a forced exit.
   let shell =
-    #|/usr/bin/setsid --fork /bin/sh -c 'trap "" TERM; echo "$$" > "$1"; exec /bin/sleep 300' moondev "$1"
+    #|/usr/bin/setsid --fork /bin/sh -c 'trap "" TERM; echo "$$" > "$1.tmp"; /bin/mv -f "$1.tmp" "$1"; exec /bin/sleep 300' moondev "$1"
     #|while [ ! -s "$1" ]; do /bin/sleep 0.01; done
   let command = @json.ToJson::to_json([
     "/bin/sh",
@@ -63,6 +63,61 @@ async test "down reaps a detached grandchild without touching an unrelated proce
       assert_eq(app.wait(), 0)
       assert_false(@fs.exists("/proc/" + pid))
       assert_true(unrelated.try_wait() is None)
+    })
+  })
+}
+
+///|
+async test "restart replaces a stubborn service only after its detached child is gone" {
+  guard @fs.exists("/proc/thread-self/children") else { return }
+  let directory = @fs.tmpdir(prefix="moondevstack-restart-tree")
+  defer @fs.rmdir(directory, recursive=true)
+  let config = fixture_config(directory, "trap '' TERM; exec /bin/sleep 300")
+  @async.with_timeout(15000, () => {
+    @async.with_task_group(group => {
+      let (input, writer) = @process.write_to_process()
+      defer writer.close()
+      let (reader, output) = @process.read_from_process()
+      defer reader.close()
+      let app = @process.spawn(
+        group,
+        cli,
+        ["up", "--config", config],
+        stdin=input,
+        stdout=output,
+        no_wait=true,
+      )
+      guard reader.read_until("\n") is Some(_) else {
+        fail("supervisor did not start")
+      }
+      let previous = detached_pid(directory)
+      for ;; {
+        writer.write("status --json\n")
+        guard reader.read_until("\n") is Some(line) else {
+          fail("missing status")
+        }
+        if @json.parse(line) is [{ "phase": "Healthy", .. }] {
+          break
+        }
+        @async.sleep(20)
+      }
+      writer.write("restart worker\n")
+      guard reader.read_until("\n") is Some(line) &&
+        line.contains("Restart requested") else {
+        fail("restart rejected")
+      }
+      let replacement = for ;; {
+        let pid = detached_pid(directory)
+        if pid != previous {
+          break pid
+        }
+        @async.sleep(30)
+      }
+      assert_false(@fs.exists("/proc/" + previous))
+      assert_true(@fs.exists("/proc/" + replacement))
+      writer.write("down\n")
+      assert_eq(app.wait(), 0)
+      assert_false(@fs.exists("/proc/" + replacement))
     })
   })
 }
