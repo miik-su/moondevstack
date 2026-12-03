@@ -1,0 +1,43 @@
+///|
+#cfg(platform="linux")
+async test "repeated restarts reap all direct children and release their descriptors" {
+  let worker = service("worker", [
+    "/bin/sh", "-c", "printf '%s\\n' \"$$\"; exec /bin/sleep 30",
+  ])
+  let stack : @config.Stack = { services: [worker], parallelism: 1, }
+  let warmup = @supervisor.Session::new(stack)
+  @async.with_timeout(2000, () => {
+    warmup.run(interact=session => {
+      while session.logs(Some("worker"), 1).is_empty() {
+        @async.sleep(10)
+      }
+      session.stop()
+    })
+  })
+  |> ignore
+  let before = @fs.readdir("/proc/self/fd").length()
+  let session = @supervisor.Session::new(stack)
+  assert_true(
+    @async.with_timeout(15000, () => {
+      session.run(interact=session => {
+        for starts in 1..<=25 {
+          while session.status()[0].starts < starts ||
+                session.logs(Some("worker"), 25).length() < starts {
+            @async.sleep(10)
+          }
+          if starts < 25 {
+            assert_true(session.restart("worker"))
+          }
+        }
+        session.stop()
+      })
+    }),
+  )
+  let entries = session.logs(Some("worker"), 25)
+  assert_eq(entries.length(), 25)
+  for entry in entries {
+    assert_true(entry.text.iter().all(c => c is ('0'..<='9')))
+    assert_false(@fs.exists("/proc/" + entry.text))
+  }
+  assert_eq(@fs.readdir("/proc/self/fd").length(), before)
+}
