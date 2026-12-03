@@ -28,13 +28,19 @@ pub struct Session {
   waves : Array[Array[String]]
   parallelism : Int32
   history : @logging.Buffer
+  linux_launcher : String?
   mut shutdown : Bool
   mut used : Bool
 }
 
 ///|
 /// Validate dependencies before allocating a foreground supervisor.
-pub fn Session::new(stack : @config.Stack) -> Session raise @graph.InvalidGraph {
+/// On Linux, pass the absolute moondev executable as linux_launcher to own
+/// each service tree in a separate child subreaper.
+pub fn Session::new(
+  stack : @config.Stack,
+  linux_launcher? : String,
+) -> Session raise @graph.InvalidGraph {
   let waves = @graph.plan(stack).waves()
   let slots = Map([])
   for service in stack.services {
@@ -62,6 +68,7 @@ pub fn Session::new(stack : @config.Stack) -> Session raise @graph.InvalidGraph 
     waves,
     parallelism: stack.parallelism.max(1).min(32),
     history: @logging.Buffer::new(1024),
+    linux_launcher,
     shutdown: false,
     used: false,
   }

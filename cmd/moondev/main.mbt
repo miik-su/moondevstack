@@ -130,7 +130,12 @@ async fn command(args : ArrayView[String]) -> Int32 {
           0
         }
         "up" => {
-          let session = @supervisor.Session::new(stack)
+          let linux_launcher = if @platform.linux_reaper_available() {
+            Some(@fs.realpath("/proc/self/exe"))
+          } else {
+            None
+          }
+          let session = @supervisor.Session::new(stack, linux_launcher?)
           let result = @async.handle_cancellation(() => {
             match opts.get("--instance") {
               Some(directory) => run_with_instance(session, directory)
@@ -163,8 +168,12 @@ async fn command(args : ArrayView[String]) -> Int32 {
 
 ///|
 async fn main {
+  let args = @env.args()
+  if args[1:] is ["--internal-linux-reaper", marker, .. child] {
+    @env.exit(@platform.run_reaper(marker, child))
+  }
   @signal.set_global_cancellation_signals([SIGINT, SIGTERM])
-  let code = command(@env.args()[1:]) catch {
+  let code = command(args[1:]) catch {
     Usage(message) => {
       @stdio.stderr.write(message + "\n")
       2

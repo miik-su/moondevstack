@@ -6,6 +6,7 @@ async fn attempt(session : Session, slot : Slot, epoch : Int64) -> Unit {
       slot.service,
       session.history,
       epoch,
+      linux_launcher?=session.linux_launcher,
     )
     slot.set_phase(Running)
     if !@platform.ready(child, slot.service) {

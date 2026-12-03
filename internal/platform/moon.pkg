@@ -3,6 +3,7 @@ import {
   "miik-su/moondevstack/logging",
   "moonbitlang/async",
   "moonbitlang/async/process",
+  "moonbitlang/async/fs",
   "moonbitlang/async/http",
   "moonbitlang/async/socket",
   "moonbitlang/core/encoding/utf8",
@@ -10,3 +11,7 @@ import {
 }
 
 supported_targets = "native"
+
+options(
+  "native-stub": [ "reaper.c" ],
+)

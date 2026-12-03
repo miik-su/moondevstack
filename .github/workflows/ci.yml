@@ -32,6 +32,8 @@ jobs:
           moon test graph --target wasm-gc
       - name: Exercise native supervision and readiness
         run: moon test supervisor --target native
+      - name: Verify Linux detached descendant cleanup
+        run: moon test tests/descendants --target native
       - name: Verify bounded descriptors and process cleanup
         run: moon test tests/resources --target native
       - name: Exercise foreground and cross-terminal CLI controls

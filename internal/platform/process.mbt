@@ -78,6 +78,7 @@ pub async fn spawn(
   service : @config.Service,
   history : @logging.Buffer,
   epoch : Int64,
+  linux_launcher? : String,
 ) -> (@process.Process, async () -> Unit) {
   guard service.command is [program, .. arguments] && program.length() > 0 else {
     raise LaunchError("empty executable")
@@ -95,8 +96,33 @@ pub async fn spawn(
     !child_env.iter().any(pair => pair.0.to_lower() == "systemroot") {
     child_env["SystemRoot"] = root
   }
+  let marker = if linux_launcher is Some(_) {
+    let directory = @fs.tmpdir(prefix="moondevstack-reaper")
+    let path = directory + "/started"
+    group.add_defer(() => {
+      @fs.remove(path) catch {
+        _ => ()
+      }
+      @fs.rmdir(directory, recursive=false) catch {
+        _ => ()
+      }
+    })
+    Some(path)
+  } else {
+    None
+  }
+  let (program, arguments) = match (linux_launcher, marker) {
+    (Some(helper), Some(path)) =>
+      (helper, ["--internal-linux-reaper", path, ..service.command][:])
+    _ => (program, arguments)
+  }
   let (input, writer) = @process.write_to_process()
-  defer writer.close()
+  group.add_defer(() => writer.close())
+  let cancel_handler = if marker is Some(_) {
+    @process.CancellationHandler(_ => writer.close())
+  } else {
+    @process.graceful_cancel(timeout=1500)
+  }
   let child = @process.spawn(
     group,
     program,
@@ -107,15 +133,25 @@ pub async fn spawn(
     stdin=input,
     stdout=stdout_target,
     stderr=stderr_target,
-    cancel_handler=@process.graceful_cancel(timeout=1500),
+    cancel_handler~,
     no_wait=true,
   )
+  if marker is None {
+    writer.close()
+  }
   let out = group.spawn(no_wait=true, allow_failure=true, () => {
     collect(stdout, service, "stdout", history, epoch)
   })
   let err = group.spawn(no_wait=true, allow_failure=true, () => {
     collect(stderr, service, "stderr", history, epoch)
   })
+  if marker is Some(path) {
+    @async.with_timeout(service.startup_ms, () => {
+      while child.try_wait() is None && !@fs.exists(path) {
+        @async.sleep(10)
+      }
+    })
+  }
   (
     child,
     () => {
