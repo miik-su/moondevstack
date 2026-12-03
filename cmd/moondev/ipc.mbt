@@ -208,7 +208,9 @@ async fn send_control(directory : String, words : ArrayView[String]) -> Int32 {
       body,
     ]
     client.write(request.stringify() + "\n")
-    guard read_frame(client, 1250000) is [Number(code, ..), Array(lines)] &&
+    // Log rows are escaped once as JSON and again in the reply's output line.
+    guard read_frame(client, 2 * 1024 * 1024)
+      is [Number(code, ..), Array(lines)] &&
       (code == 0.0 || code == 1.0 || code == 2.0) else {
       raise Usage("invalid control response")
     }

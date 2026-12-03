@@ -1,4 +1,43 @@
 ///|
+async test "a stale endpoint cannot trick the client into sending a command" {
+  guard @fs.exists("/proc/self/fd") else { return }
+  let cli = "./_build/native/debug/build/cmd/moondev/moondev.exe"
+  let directory = @fs.tmpdir(prefix="moondevstack-stale")
+  defer @fs.rmdir(directory, recursive=true)
+  let listener = @socket.TcpServer(@socket.Addr::new(0x7f000001, 0))
+  defer listener.close()
+  let token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  let descriptor : Json = [
+    Json::number(listener.addr.port().to_double()),
+    Json::string(token),
+  ]
+  @fs.write_file(
+    directory + "/endpoint",
+    descriptor.stringify() + "\n",
+    permission=0o600,
+  )
+  @async.with_timeout(6000, () => {
+    @async.with_task_group(group => {
+      let client = group.spawn(() => {
+        @process.collect_stderr(cli, ["down", "--instance", directory])
+      })
+      let (peer, _) = listener.accept()
+      defer peer.close()
+      guard peer.read_until("\n") is Some(challenge) &&
+        !challenge.contains(token) else {
+        fail("client did not send a fresh challenge")
+      }
+      let invalid_proof : Json = [Json::string(token), Json::string("invalid")]
+      peer.write(invalid_proof.stringify() + "\n")
+      assert_true(peer.read_some(max_len=1024) is None)
+      let (code, error) = client.wait()
+      assert_eq(code, 2)
+      assert_true(error.text().contains("could not authenticate"))
+    })
+  })
+}
+
+///|
 async test "separate clients authenticate and control a private instance" {
   guard @fs.exists("/proc/self/fd") else { return }
   let cli = "./_build/native/debug/build/cmd/moondev/moondev.exe"
