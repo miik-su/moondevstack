@@ -17,4 +17,4 @@ moon run --target native cmd/moondev -- up --config examples/multi-service/moond
 
 在 Linux 上，给 `up` 加上 `--instance .moondev`，即可在另一个终端运行 `status --instance .moondev --json` 或 `down --instance .moondev`。详见[跨终端控制](docs/instance-control.md)。
 
-只运行受信任的配置。服务继承当前用户的 OS 权限，前台模式管理直接子进程。详见[配置](docs/configuration.md)、[架构](docs/architecture.md)、[兼容性](docs/compatibility.md)、[安全](docs/security.md)和[测试](docs/testing.md)。
+只运行受信任的配置。服务继承当前用户的 OS 权限，Linux CLI 在关闭、重启或服务退出时回收服务的后代进程，包括脱离原进程组的后代。Windows 仍管理直接子进程。详见[配置](docs/configuration.md)、[架构](docs/architecture.md)、[兼容性](docs/compatibility.md)、[安全](docs/security.md)和[测试](docs/testing.md)。

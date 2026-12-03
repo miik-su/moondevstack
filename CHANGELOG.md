@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reap Linux CLI service descendants after shutdown or service exit, even when they detach from the original process group.
+
 - Add opt-in cross-terminal status, logs, restart and shutdown through a private instance directory and authenticated loopback connection.
 
 ## 0.1.0

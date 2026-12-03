@@ -48,7 +48,7 @@ MOONBIT_FFI_EXPORT int32_t moondev_reaper_stopping(void) {
     (poll(&control, 1, 0) > 0 && control.revents != 0);
 }
 
-MOONBIT_FFI_EXPORT int32_t moondev_reaper_spawn(moonbit_bytes_t packed, int32_t len) {
+MOONBIT_FFI_EXPORT int32_t moondev_reaper_spawn(moonbit_bytes_t image, moonbit_bytes_t packed, int32_t len) {
   if (len < 2 || packed[0] == 0 || packed[len - 1] != 0) return -EINVAL;
   size_t count = 0;
   for (int32_t i = 0; i < len; ++i) if (packed[i] == 0) ++count;
@@ -77,13 +77,14 @@ MOONBIT_FFI_EXPORT int32_t moondev_reaper_spawn(moonbit_bytes_t packed, int32_t 
         err = posix_spawnattr_setsigdefault(&attr, &normal);
         if (!err) err = posix_spawnattr_setsigmask(&attr, &mask);
         if (!err) err = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
-        if (!err) err = posix_spawnp(&child, args[0], &files, &attr, args, environ);
+        if (!err) err = posix_spawn(&child, (const char *)image, &files, &attr, args, environ);
         posix_spawnattr_destroy(&attr);
       }
     }
     posix_spawn_file_actions_destroy(&files);
   }
   free(args);
+  if (err == ENOENT || err == ENOTDIR || err == EACCES) return 0;
   return err ? -err : child;
 }
 
@@ -96,7 +97,7 @@ MOONBIT_FFI_EXPORT int32_t moondev_reaper_announce(moonbit_bytes_t marker) {
 
 /* Only the worker waits on its children. An unreaped child reserves its PID. */
 MOONBIT_FFI_EXPORT int32_t moondev_reaper_poll_root(int32_t root) {
-  for (;;) {
+  for (int i = 0; i < 128; ++i) {
     int status;
     pid_t pid = waitpid(-1, &status, WNOHANG | __WALL);
     if (pid == root)
@@ -104,6 +105,7 @@ MOONBIT_FFI_EXPORT int32_t moondev_reaper_poll_root(int32_t root) {
     if (pid == 0) return 256;
     if (pid < 0 && errno != EINTR) return 125;
   }
+  return 256;
 }
 
 MOONBIT_FFI_EXPORT void moondev_reaper_stop_root(int32_t root, int32_t force) {
@@ -151,7 +153,8 @@ MOONBIT_FFI_EXPORT void moondev_reaper_exit_signal(int32_t signo) {
 MOONBIT_FFI_EXPORT int32_t moondev_linux_reaper_available(void) { return 0; }
 MOONBIT_FFI_EXPORT int32_t moondev_reaper_prepare(void) { return 0; }
 MOONBIT_FFI_EXPORT int32_t moondev_reaper_stopping(void) { return 1; }
-MOONBIT_FFI_EXPORT int32_t moondev_reaper_spawn(moonbit_bytes_t packed, int32_t len) {
+MOONBIT_FFI_EXPORT int32_t moondev_reaper_spawn(moonbit_bytes_t image, moonbit_bytes_t packed, int32_t len) {
+  (void)image;
   (void)packed;
   (void)len;
   return -1;

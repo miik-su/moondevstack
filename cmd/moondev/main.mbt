@@ -169,8 +169,8 @@ async fn command(args : ArrayView[String]) -> Int32 {
 ///|
 async fn main {
   let args = @env.args()
-  if args[1:] is ["--internal-linux-reaper", marker, .. child] {
-    @env.exit(@platform.run_reaper(marker, child))
+  if args[1:] is ["--internal-linux-reaper", marker, search_path, .. child] {
+    @env.exit(@platform.run_reaper(marker, search_path, child))
   }
   @signal.set_global_cancellation_signals([SIGINT, SIGTERM])
   let code = command(args[1:]) catch {

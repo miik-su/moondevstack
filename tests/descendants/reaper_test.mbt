@@ -68,6 +68,61 @@ async test "down reaps a detached grandchild without touching an unrelated proce
 }
 
 ///|
+async test "an abrupt supervisor exit closes the service ownership pipe" {
+  guard @fs.exists("/proc/thread-self/children") else { return }
+  let directory = @fs.tmpdir(prefix="moondevstack-lost-owner")
+  defer @fs.rmdir(directory, recursive=true)
+  let config = fixture_config(directory, "exec /bin/sleep 300")
+  @async.with_timeout(12000, () => {
+    @async.with_task_group(group => {
+      let child = @process.spawn(
+        group,
+        cli,
+        ["up", "--config", config],
+        no_wait=true,
+        cancel_handler=@process.hard_cancel(),
+      )
+      let pid = detached_pid(directory)
+      assert_true(@fs.exists("/proc/" + pid))
+      child.cancel()
+      ignore(child.wait())
+      while @fs.exists("/proc/" + pid) {
+        @async.sleep(20)
+      }
+    })
+  })
+}
+
+///|
+async test "launcher preserves host executable search and the configured child environment" {
+  guard @fs.exists("/proc/thread-self/children") else { return }
+  let directory = @fs.tmpdir(prefix="moondevstack-executable-search")
+  defer @fs.rmdir(directory, recursive=true)
+  @fs.symlink(target="/bin/sh", directory + "/project-shell")
+  let output = directory + "/env"
+  let command = @json.ToJson::to_json([
+    "project-shell", "-c", "printf '%s' \"$PATH\" > \"$1\"; exec /bin/sleep 0.2",
+    "project-shell", output,
+  ])
+  let config : Json = {
+    "services": {
+      "probe": { "command": command, "env": { "PATH": "/service-path" } },
+    },
+  }
+  let path = directory + "/stack.json"
+  @fs.write_file(path, config.stringify())
+  @async.with_timeout(6000, () => {
+    assert_eq(
+      @process.run(cli, ["up", "--config", path], extra_env={
+        "PATH": directory,
+      }),
+      0,
+    )
+    assert_eq(@fs.read_file(output).text(), "/service-path")
+  })
+}
+
+///|
 async test "a failed root is cleaned up before the CLI reports its exit" {
   guard @fs.exists("/proc/thread-self/children") else { return }
   let directory = @fs.tmpdir(prefix="moondevstack-failed-root")

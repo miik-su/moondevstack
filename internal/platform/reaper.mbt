@@ -8,8 +8,12 @@ extern "c" fn reaper_prepare() -> Bool = "moondev_reaper_prepare"
 extern "c" fn reaper_stopping() -> Bool = "moondev_reaper_stopping"
 
 ///|
-#borrow(packed)
-extern "c" fn reaper_spawn(packed : Bytes, length : Int32) -> Int32 = "moondev_reaper_spawn"
+#borrow(image, packed)
+extern "c" fn reaper_spawn(
+  image : Bytes,
+  packed : Bytes,
+  length : Int32,
+) -> Int32 = "moondev_reaper_spawn"
 
 ///|
 #borrow(marker)
@@ -31,8 +35,39 @@ extern "c" fn reaper_tick() = "moondev_reaper_tick"
 extern "c" fn reaper_exit_signal(signal : Int32) = "moondev_reaper_exit_signal"
 
 ///|
+fn launch_root(program : String, search_path : String, packed : Bytes) -> Int32 {
+  if program.contains("/") {
+    return reaper_spawn(
+      @utf8.encode(program + "\u0000"),
+      packed,
+      packed.length(),
+    )
+  }
+  for directory in search_path.split(":") {
+    let candidate = if directory.length() == 0 {
+      program
+    } else {
+      "\{directory}/\{program}"
+    }
+    let pid = reaper_spawn(
+      @utf8.encode(candidate + "\u0000"),
+      packed,
+      packed.length(),
+    )
+    if pid != 0 {
+      return pid
+    }
+  }
+  0
+}
+
+///|
 /// Run only in a dedicated helper process, before installing async signal handlers.
-pub fn run_reaper(marker : String, argv : ArrayView[String]) -> Int32 {
+pub fn run_reaper(
+  marker : String,
+  search_path : String,
+  argv : ArrayView[String],
+) -> Int32 {
   guard !argv.is_empty() &&
     !marker.contains("\u0000") &&
     argv.iter().all(arg => !arg.contains("\u0000")) &&
@@ -43,8 +78,8 @@ pub fn run_reaper(marker : String, argv : ArrayView[String]) -> Int32 {
     return 125
   }
   let packed = @utf8.encode(argv.to_owned().join("\u0000") + "\u0000")
-  let root = reaper_spawn(packed, packed.length())
-  if root < 0 {
+  let root = launch_root(argv[0], search_path, packed)
+  if root <= 0 {
     return 127
   }
   let announced = reaper_announce(@utf8.encode(marker + "\u0000"))

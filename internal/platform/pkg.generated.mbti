@@ -16,7 +16,7 @@ pub async fn monitor(@process.Process, @config.Health) -> Int32?
 
 pub async fn ready(@process.Process, @config.Service) -> Bool
 
-pub fn run_reaper(String, ArrayView[String]) -> Int32
+pub fn run_reaper(String, String, ArrayView[String]) -> Int32
 
 pub async fn spawn(@async.TaskGroup[Unit], @config.Service, @logging.Buffer, Int64, linux_launcher? : String) -> (@process.Process, async () -> Unit)
 

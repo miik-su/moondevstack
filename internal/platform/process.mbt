@@ -113,7 +113,15 @@ pub async fn spawn(
   }
   let (program, arguments) = match (linux_launcher, marker) {
     (Some(helper), Some(path)) =>
-      (helper, ["--internal-linux-reaper", path, ..service.command][:])
+      (
+        helper,
+        [
+          "--internal-linux-reaper",
+          path,
+          @env.get_env_var("PATH").unwrap_or("/bin:/usr/bin"),
+          ..service.command,
+        ][:],
+      )
     _ => (program, arguments)
   }
   let (input, writer) = @process.write_to_process()
