@@ -92,12 +92,12 @@ async fn control(cli : String, instance : String, args : Array[String]) -> Json 
 ///|
 async fn log_sample(cli : String, instance : String) -> Int32 {
   guard control(cli, instance, ["logs", "--service", "producer"])
-    is { "dropped": Number(dropped, ..), "entries": Array(entries), .. } else {
+    is { "dropped": String(dropped), "entries": Array(entries), .. } else {
     fail("log command returned an invalid sample")
   }
   assert_eq(entries.length(), 50)
   assert_true(entries.iter().all(item => item is { "service": "producer", .. }))
-  dropped.to_int()
+  @string.parse_int(dropped)
 }
 
 ///|
